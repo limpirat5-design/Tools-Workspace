@@ -1222,7 +1222,7 @@
         };
         const authUrl = getBranchAuthUrl();
         const cloudParam = authUrl ? `&cloudUrl=${encodeURIComponent(authUrl)}` : '';
-        frame.src = `tools/at-tracker/index.html?v=1.3.0&theme=${isDark ? 'dark' : 'light'}${cloudParam}`;
+        frame.src = `tools/at-tracker/index.html?v=1.4.0&theme=${isDark ? 'dark' : 'light'}${cloudParam}`;
       } else {
         syncThemeToEmbeddedFrames(isDark);
       }

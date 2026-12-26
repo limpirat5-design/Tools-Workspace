@@ -791,7 +791,7 @@
                             <span>AT Tracker • เขตราชบุรี</span>
                             <span class="admin-pill">🛡️ โหมด Admin</span>
                         </div>
-                        <div class="brand-sub">ติดตามงาน 15 สาขา (BM / BO) • บันทึกอัตโนมัติในเครื่อง + สำรอง JSON</div>
+                        <div class="brand-sub">ติดตามงาน 15 สาขา (กำหนดคอลัมน์/รายชื่อได้อิสระ) • ซิงค์คลาวด์ + สำรอง JSON</div>
                     </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -861,6 +861,20 @@
                 <div class="field">
                     <label for="taskDueInput">วันกำหนดส่ง (ไม่บังคับ)</label>
                     <input type="date" class="input" id="taskDueInput">
+                </div>
+                <div class="field">
+                    <label>คอลัมน์ / รายชื่อที่ต้องเช็คในงานนี้ *</label>
+                    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+                        <button type="button" class="btn btn-soft" data-role-preset="BM,BO" style="padding:4px 9px;font-size:0.72rem;">BM / BO (มาตรฐาน)</button>
+                        <button type="button" class="btn btn-soft" data-role-preset="ส่งงาน" style="padding:4px 9px;font-size:0.72rem;">ส่งงาน (1 ช่อง)</button>
+                        <button type="button" class="btn btn-soft" data-role-preset="BM,BO,CS" style="padding:4px 9px;font-size:0.72rem;">BM / BO / CS</button>
+                    </div>
+                    <div id="taskRolesChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:30px;padding:6px 8px;border-radius:12px;background:var(--surface-soft);border:1px solid var(--border);"></div>
+                    <div style="display:flex;gap:6px;">
+                        <input type="text" class="input" id="taskRoleAddInput" placeholder="พิมพ์เพิ่ม เช่น CS, Sales, พี่บอย" style="flex:1;">
+                        <button type="button" class="btn btn-primary" id="taskRoleAddBtn" style="padding:7px 12px;white-space:nowrap;">+ เพิ่ม</button>
+                    </div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">เคล็ดลับ: พิมพ์หลายชื่อพร้อมกันคั่นด้วยเครื่องหมายจุลภาค (,) ได้ • เปิด "⚙️ จัดการ" เพื่อตั้งค่า "-" (ไม่นับ) เฉพาะบางสาขาได้</div>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-outline-danger" id="deleteTaskBtn" style="margin-right:auto;display:none;">ลบงานนี้</button>
@@ -1198,22 +1212,34 @@
                 return state.tasks[0];
             }
 
+            function getTaskRoles(task) {
+                if (task && Array.isArray(task.roles) && task.roles.length > 0) return task.roles;
+                return ['BM', 'BO'];
+            }
+
+            function isRoleDisabled(task, branch, role) {
+                if (task && task.disabled && task.disabled[branch.id] && typeof task.disabled[branch.id][role] === 'boolean') {
+                    return task.disabled[branch.id][role];
+                }
+                if (role === 'BO' && !branch.hasBO) return true;
+                return false;
+            }
+
             function isChecked(task, branchId, role) {
                 return Boolean(task && task.checks && task.checks[branchId] && task.checks[branchId][role]);
             }
 
             function getTaskStats(task) {
                 var pendingBranches = 0, totalItems = 0, doneItems = 0;
+                var roles = getTaskRoles(task);
                 state.branches.forEach(function (b) {
                     var bPending = false;
-                    totalItems++;
-                    if (isChecked(task, b.id, 'BM')) doneItems++;
-                    else bPending = true;
-                    if (b.hasBO) {
+                    roles.forEach(function (role) {
+                        if (isRoleDisabled(task, b, role)) return;
                         totalItems++;
-                        if (isChecked(task, b.id, 'BO')) doneItems++;
+                        if (isChecked(task, b.id, role)) doneItems++;
                         else bPending = true;
-                    }
+                    });
                     if (bPending) pendingBranches++;
                 });
                 return { pendingBranches: pendingBranches, totalItems: totalItems, doneItems: doneItems };
@@ -1225,8 +1251,10 @@
                     var missingTasks = [];
                     state.tasks.forEach(function (t) {
                         var roles = [];
-                        if (!isChecked(t, b.id, 'BM')) roles.push('BM');
-                        if (b.hasBO && !isChecked(t, b.id, 'BO')) roles.push('BO');
+                        getTaskRoles(t).forEach(function (role) {
+                            if (isRoleDisabled(t, b, role)) return;
+                            if (!isChecked(t, b.id, role)) roles.push(role);
+                        });
                         if (roles.length > 0) {
                             totalMissing += roles.length;
                             missingTasks.push({ title: t.title, dueDate: t.dueDate, roles: roles });
@@ -1249,15 +1277,38 @@
 
             function buildTableHtml(task) {
                 var showManage = ui.manageMode;
-                var thead = '<tr><th class="col-branch">สาขา (OC)</th><th>BM</th><th>BO</th>';
+                var roles = getTaskRoles(task);
+                var thead = '<tr><th class="col-branch">สาขา (OC)</th>';
+                roles.forEach(function (role) { thead += '<th>' + esc(role) + '</th>'; });
                 if (showManage) thead += '<th>จัดการ</th>';
                 thead += '</tr>';
 
                 var tbody = '';
                 state.branches.forEach(function (b) {
-                    var bmDone = isChecked(task, b.id, 'BM');
-                    var boDone = b.hasBO ? isChecked(task, b.id, 'BO') : true;
-                    var rowClass = (bmDone && boDone) ? ' class="row-all-done"' : '';
+                    var allDone = true;
+                    var roleCells = '';
+                    roles.forEach(function (role) {
+                        var disabled = isRoleDisabled(task, b, role);
+                        if (disabled) {
+                            if (showManage) {
+                                roleCells += '<td><button type="button" class="cell-na" style="cursor:pointer;border:1px dashed var(--border-strong);" data-toggle-na-branch="' + esc(b.id) + '" data-toggle-na-role="' + esc(role) + '" title="แตะเพื่อเปิดนับช่องนี้">-</button></td>';
+                            } else {
+                                roleCells += '<td><span class="cell-na">-</span></td>';
+                            }
+                        } else {
+                            var done = isChecked(task, b.id, role);
+                            if (!done) allDone = false;
+                            if (showManage) {
+                                roleCells += '<td><div style="display:inline-flex;align-items:center;gap:3px;">' +
+                                    '<button type="button" class="cell-btn ' + (done ? 'cell-done' : 'cell-pending') + '" data-toggle-branch="' + esc(b.id) + '" data-toggle-role="' + esc(role) + '">' + (done ? '✓' : 'ค้าง') + '</button>' +
+                                    '<button type="button" class="icon-btn" style="width:22px;height:22px;font-size:0.7rem;" data-toggle-na-branch="' + esc(b.id) + '" data-toggle-na-role="' + esc(role) + '" title="ตั้งเป็นไม่นับ (-)">−</button>' +
+                                    '</div></td>';
+                            } else {
+                                roleCells += '<td><button type="button" class="cell-btn ' + (done ? 'cell-done' : 'cell-pending') + '" data-toggle-branch="' + esc(b.id) + '" data-toggle-role="' + esc(role) + '">' + (done ? '✓' : 'ค้าง') + '</button></td>';
+                            }
+                        }
+                    });
+                    var rowClass = allDone ? ' class="row-all-done"' : '';
 
                     var metaHtml = '';
                     if (b.phone || b.note) {
@@ -1272,12 +1323,7 @@
 
                     tbody += '<tr' + rowClass + '>';
                     tbody += '<td class="col-branch"><div><span class="branch-oc">' + esc(b.oc) + '</span><span class="branch-name">' + esc(b.name) + '</span></div>' + metaHtml + '</td>';
-                    tbody += '<td><button type="button" class="cell-btn ' + (bmDone ? 'cell-done' : 'cell-pending') + '" data-toggle-branch="' + esc(b.id) + '" data-toggle-role="BM">' + (bmDone ? '✓' : 'ค้าง') + '</button></td>';
-                    if (!b.hasBO) {
-                        tbody += '<td><span class="cell-na">-</span></td>';
-                    } else {
-                        tbody += '<td><button type="button" class="cell-btn ' + (boDone ? 'cell-done' : 'cell-pending') + '" data-toggle-branch="' + esc(b.id) + '" data-toggle-role="BO">' + (boDone ? '✓' : 'ค้าง') + '</button></td>';
-                    }
+                    tbody += roleCells;
                     if (showManage) {
                         tbody += '<td><div class="manage-icons">' +
                             '<button type="button" class="icon-btn" data-edit-branch="' + esc(b.id) + '" title="แก้ไข">✎</button>' +
@@ -1341,11 +1387,17 @@
 
                 var thead = '<tr><th class="col-branch" rowspan="2">สาขา</th>';
                 state.tasks.forEach(function (t) {
+                    var roles = getTaskRoles(t);
                     var shortTitle = t.title.length > 10 ? t.title.slice(0, 10) + '…' : t.title;
-                    thead += '<th colspan="2">' + esc(shortTitle) + '</th>';
+                    thead += '<th colspan="' + roles.length + '">' + esc(shortTitle) + '</th>';
                 });
                 thead += '</tr><tr>';
-                state.tasks.forEach(function () { thead += '<th>BM</th><th>BO</th>'; });
+                state.tasks.forEach(function (t) {
+                    getTaskRoles(t).forEach(function (role) {
+                        var shortRole = role.length > 6 ? role.slice(0, 6) + '…' : role;
+                        thead += '<th>' + esc(shortRole) + '</th>';
+                    });
+                });
                 thead += '</tr>';
 
                 var tbody = '';
@@ -1353,16 +1405,15 @@
                     var branchAllDone = true;
                     var cells = '';
                     state.tasks.forEach(function (t) {
-                        var bmDone = isChecked(t, b.id, 'BM');
-                        if (!bmDone) branchAllDone = false;
-                        cells += '<td><span class="cap-pill ' + (bmDone ? 'cap-done' : 'cap-pending') + '">' + (bmDone ? '✓' : 'ค้าง') + '</span></td>';
-                        if (!b.hasBO) {
-                            cells += '<td><span class="cap-pill cap-na">-</span></td>';
-                        } else {
-                            var boDone = isChecked(t, b.id, 'BO');
-                            if (!boDone) branchAllDone = false;
-                            cells += '<td><span class="cap-pill ' + (boDone ? 'cap-done' : 'cap-pending') + '">' + (boDone ? '✓' : 'ค้าง') + '</span></td>';
-                        }
+                        getTaskRoles(t).forEach(function (role) {
+                            if (isRoleDisabled(t, b, role)) {
+                                cells += '<td><span class="cap-pill cap-na">-</span></td>';
+                            } else {
+                                var done = isChecked(t, b.id, role);
+                                if (!done) branchAllDone = false;
+                                cells += '<td><span class="cap-pill ' + (done ? 'cap-done' : 'cap-pending') + '">' + (done ? '✓' : 'ค้าง') + '</span></td>';
+                            }
+                        });
                     });
                     tbody += '<tr' + (branchAllDone ? ' class="row-all-done"' : '') + '>' +
                         '<td class="col-branch"><span class="cap-oc">' + esc(b.oc) + '</span><span class="cap-name">' + esc(b.name) + '</span></td>' +
@@ -1478,19 +1529,23 @@
                         if (!task.checks[bId]) task.checks[bId] = {};
                         task.checks[bId][role] = !task.checks[bId][role];
                         saveState();
-                        var syncBtn = document.getElementById('cloudSyncBtn');
-            if (syncBtn) {
-                if (!cloudApiUrl) syncBtn.style.display = 'none';
-                syncBtn.addEventListener('click', function () { pullStateFromCloud(false); });
-            }
+                        render();
+                    });
+                });
 
-            render();
-            if (cloudApiUrl) {
-                pullStateFromCloud(true);
-                setInterval(function () {
-                    if (!cloudSyncing && !document.hidden) pullStateFromCloud(true);
-                }, 45000);
-            }
+                mainEl.querySelectorAll('[data-toggle-na-branch]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var bId = btn.getAttribute('data-toggle-na-branch');
+                        var role = btn.getAttribute('data-toggle-na-role');
+                        var b = state.branches.find(function (item) { return item.id === bId; });
+                        if (!b) return;
+                        if (!task.disabled) task.disabled = {};
+                        if (!task.disabled[bId]) task.disabled[bId] = {};
+                        var currentlyDisabled = isRoleDisabled(task, b, role);
+                        task.disabled[bId][role] = !currentlyDisabled;
+                        saveState();
+                        render();
+                        showToast(!currentlyDisabled ? ('ตั้งค่า "' + b.name + ' (' + role + ')" เป็นไม่นับ (-)') : ('เปิดนับ "' + b.name + ' (' + role + ')" แล้ว'));
                     });
                 });
 
@@ -1533,20 +1588,62 @@
                 copyText(lines.join('\n'), 'คัดลอกรายชื่อค้างส่งสำหรับ LINE แล้ว');
             }
 
+            var draftTaskRoles = ['BM', 'BO'];
+
+            function renderDraftTaskRoles() {
+                var box = document.getElementById('taskRolesChips');
+                if (!box) return;
+                box.innerHTML = draftTaskRoles.map(function (r, idx) {
+                    return '<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:var(--primary-soft);color:var(--primary-dark);border:1px solid var(--border-strong);font-size:0.76rem;font-weight:700;">' +
+                        '<span>' + esc(r) + '</span>' +
+                        (draftTaskRoles.length > 1 ? '<button type="button" data-rm-role="' + idx + '" style="border:none;background:transparent;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;line-height:1;" title="ลบคอลัมน์นี้">×</button>' : '') +
+                        '</span>';
+                }).join('');
+                box.querySelectorAll('[data-rm-role]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var idx = parseInt(btn.getAttribute('data-rm-role'), 10);
+                        if (draftTaskRoles.length <= 1) return showToast('ต้องมีอย่างน้อย 1 คอลัมน์');
+                        draftTaskRoles.splice(idx, 1);
+                        renderDraftTaskRoles();
+                    });
+                });
+            }
+
+            function addDraftTaskRolesFromInput() {
+                var inp = document.getElementById('taskRoleAddInput');
+                if (!inp) return;
+                var raw = inp.value.trim();
+                if (!raw) return;
+                raw.split(/[,،、\n]+/).forEach(function (part) {
+                    var clean = part.trim();
+                    if (clean && draftTaskRoles.indexOf(clean) === -1) {
+                        draftTaskRoles.push(clean);
+                    }
+                });
+                inp.value = '';
+                renderDraftTaskRoles();
+                inp.focus();
+            }
+
             function openTaskModal(task) {
                 var idEl = document.getElementById('taskEditId');
                 var nameEl = document.getElementById('taskTitleInput');
                 var dueEl = document.getElementById('taskDueInput');
                 var delBtn = document.getElementById('deleteTaskBtn');
+                var addRoleInp = document.getElementById('taskRoleAddInput');
+                if (addRoleInp) addRoleInp.value = '';
                 if (task) {
                     document.getElementById('taskModalTitle').textContent = 'แก้ไขหัวข้องาน';
                     idEl.value = task.id; nameEl.value = task.title; dueEl.value = task.dueDate || '';
+                    draftTaskRoles = getTaskRoles(task).slice();
                     delBtn.style.display = 'inline-flex';
                 } else {
                     document.getElementById('taskModalTitle').textContent = 'เพิ่มงานใหม่';
                     idEl.value = ''; nameEl.value = ''; dueEl.value = '';
+                    draftTaskRoles = ['BM', 'BO'];
                     delBtn.style.display = 'none';
                 }
+                renderDraftTaskRoles();
                 openModal('taskModal');
                 setTimeout(function () { nameEl.focus(); }, 50);
             }
@@ -1572,16 +1669,22 @@
 
             function buildTaskArchiveRecord(task) {
                 var st = getTaskStats(task);
+                var roles = getTaskRoles(task);
                 var branchResults = state.branches.map(function (b) {
-                    var bmDone = isChecked(task, b.id, 'BM');
-                    var boDone = b.hasBO ? isChecked(task, b.id, 'BO') : true;
-                    return { id: b.id, oc: b.oc, name: b.name, done: Boolean(bmDone && boDone), bmDone: bmDone, boDone: boDone, hasBO: b.hasBO };
+                    var allDone = true;
+                    roles.forEach(function (role) {
+                        if (isRoleDisabled(task, b, role)) return;
+                        if (!isChecked(task, b.id, role)) allDone = false;
+                    });
+                    return { id: b.id, oc: b.oc, name: b.name, done: Boolean(allDone), hasBO: b.hasBO };
                 });
                 return {
                     archiveId: 'arch_' + Date.now(),
                     origTaskId: task.id,
                     title: task.title,
                     dueDate: task.dueDate || '',
+                    roles: roles.slice(),
+                    disabled: JSON.parse(JSON.stringify(task.disabled || {})),
                     finishedAt: Date.now(),
                     finishedText: getThaiTimestamp(),
                     doneItems: st.doneItems,
@@ -1609,19 +1712,7 @@
                 }
                 saveState();
                 closeModal('finishTaskModal');
-                var syncBtn = document.getElementById('cloudSyncBtn');
-            if (syncBtn) {
-                if (!cloudApiUrl) syncBtn.style.display = 'none';
-                syncBtn.addEventListener('click', function () { pullStateFromCloud(false); });
-            }
-
-            render();
-            if (cloudApiUrl) {
-                pullStateFromCloud(true);
-                setInterval(function () {
-                    if (!cloudSyncing && !document.hidden) pullStateFromCloud(true);
-                }, 45000);
-            }
+                render();
                 try {
                     window.parent.postMessage({
                         action: 'chaiyoTrackUsage',
@@ -1671,7 +1762,7 @@
                             var rec = state.archivedTasks[idx];
                             if (!rec) return;
                             var newId = 't_' + Date.now();
-                            state.tasks.push({ id: newId, title: rec.title, dueDate: rec.dueDate || '', checks: JSON.parse(JSON.stringify(rec.checks || {})) });
+                            state.tasks.push({ id: newId, title: rec.title, dueDate: rec.dueDate || '', roles: Array.isArray(rec.roles) && rec.roles.length ? rec.roles.slice() : ['BM', 'BO'], disabled: JSON.parse(JSON.stringify(rec.disabled || {})), checks: JSON.parse(JSON.stringify(rec.checks || {})) });
                             state.activeTaskId = newId;
                             state.archivedTasks.splice(idx, 1);
                             saveState(); closeModal('archiveModal'); render();
@@ -1786,19 +1877,7 @@
                         }
                         state = parsed;
                         saveState();
-                        var syncBtn = document.getElementById('cloudSyncBtn');
-            if (syncBtn) {
-                if (!cloudApiUrl) syncBtn.style.display = 'none';
-                syncBtn.addEventListener('click', function () { pullStateFromCloud(false); });
-            }
-
-            render();
-            if (cloudApiUrl) {
-                pullStateFromCloud(true);
-                setInterval(function () {
-                    if (!cloudSyncing && !document.hidden) pullStateFromCloud(true);
-                }, 45000);
-            }
+                        render();
                         showToast('กู้คืนข้อมูล AT Tracker สำเร็จ!');
                     } catch (err) {
                         showToast('ไม่สามารถอ่านไฟล์ JSON ได้');
@@ -1847,19 +1926,33 @@
                 });
             });
 
+            document.getElementById('taskRoleAddBtn').addEventListener('click', addDraftTaskRolesFromInput);
+            document.getElementById('taskRoleAddInput').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); addDraftTaskRolesFromInput(); }
+            });
+            document.querySelectorAll('[data-role-preset]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    draftTaskRoles = btn.getAttribute('data-role-preset').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                    renderDraftTaskRoles();
+                });
+            });
+
             document.getElementById('taskForm').addEventListener('submit', function (e) {
                 e.preventDefault();
+                var pendingRole = document.getElementById('taskRoleAddInput').value.trim();
+                if (pendingRole) addDraftTaskRolesFromInput();
                 var id = document.getElementById('taskEditId').value;
                 var title = document.getElementById('taskTitleInput').value.trim();
                 var dueDate = document.getElementById('taskDueInput').value;
+                var roles = draftTaskRoles.length ? draftTaskRoles.slice() : ['BM', 'BO'];
                 if (!title) return;
                 if (id) {
                     var t = state.tasks.find(function (item) { return item.id === id; });
-                    if (t) { t.title = title; t.dueDate = dueDate; }
+                    if (t) { t.title = title; t.dueDate = dueDate; t.roles = roles; }
                     showToast('แก้ไขงานแล้ว');
                 } else {
                     var newId = 't_' + Date.now();
-                    state.tasks.push({ id: newId, title: title, dueDate: dueDate, checks: {} });
+                    state.tasks.push({ id: newId, title: title, dueDate: dueDate, roles: roles, disabled: {}, checks: {} });
                     state.activeTaskId = newId;
                     showToast('เพิ่มงาน "' + title + '" แล้ว');
                 }
