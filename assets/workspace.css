@@ -974,3 +974,256 @@
     /* Safe Area Insets */
     .safe-top { padding-top: max(0.5rem, env(safe-area-inset-top)); }
     .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+    /* ==========================================================================
+       3D VIRTUAL OFFICE INTERACTIVE HOME MAP
+       ========================================================================== */
+    .vo-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1020px;
+      aspect-ratio: 4 / 3;
+      margin: 0 auto;
+      border-radius: 28px;
+      overflow: visible;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      user-select: none;
+    }
+    body.gemini-dark .vo-stage {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+    .vo-map-img {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 24px 32px rgba(2, 132, 199, 0.22));
+      transition: filter 0.3s ease;
+    }
+    body.gemini-dark .vo-map-img {
+      filter: brightness(0.92) contrast(1.05) saturate(1.06) drop-shadow(0 28px 42px rgba(0, 0, 0, 0.72));
+    }
+    .vo-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, z-index 0s;
+      animation: voFloat 4.6s ease-in-out infinite;
+    }
+    .vo-pin:hover, .vo-pin:focus-visible {
+      transform: translate(-50%, -58%) scale(1.08);
+      z-index: 35;
+      outline: none;
+    }
+    .vo-pin:active {
+      transform: translate(-50%, -50%) scale(0.97);
+    }
+    @keyframes voFloat {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -3.5px; }
+    }
+    .vo-sign {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: clamp(3px, 0.65vw, 7px) clamp(7px, 1.3vw, 15px);
+      border-radius: clamp(8px, 1.2vw, 14px);
+      color: #FFFFFF;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+    .vo-sign-title {
+      font-size: clamp(9.5px, 1.35vw, 15px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+    .vo-sign-sub {
+      font-size: clamp(7px, 0.82vw, 10px);
+      font-weight: 600;
+      opacity: 0.92;
+      margin-top: 1px;
+    }
+    .vo-stem {
+      width: 2.5px;
+      height: clamp(8px, 1.5vw, 16px);
+      border-radius: 999px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(14, 165, 233, 0.45));
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+    .vo-dot {
+      width: clamp(6px, 0.8vw, 9px);
+      height: clamp(6px, 0.8vw, 9px);
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 2px solid #0EA5E9;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.28);
+    }
+    /* Building Sign Color Palettes */
+    .vo-green  .vo-sign { background: linear-gradient(135deg, #10B981 0%, #059669 100%); }
+    .vo-coral  .vo-sign { background: linear-gradient(135deg, #F43F5E 0%, #E11D48 100%); }
+    .vo-navy   .vo-sign { background: linear-gradient(135deg, #1E3A8A 0%, #0F172A 100%); }
+    .vo-purple .vo-sign { background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); }
+    .vo-cyan   .vo-sign { background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%); }
+    .vo-teal   .vo-sign { background: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%); }
+    .vo-blue   .vo-sign { background: linear-gradient(135deg, #0284C7 0%, #1D4ED8 100%); }
+    .vo-orange .vo-sign { background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%); }
+    .vo-indigo .vo-sign { background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%); }
+
+    .vo-pin.is-locked {
+      opacity: 0.72;
+      filter: saturate(0.65);
+    }
+    .vo-pin.is-locked:hover {
+      opacity: 0.92;
+    }
+
+    /* ==========================================================================
+       GLOSSY 3D GLASS SIDEBAR THEME (MATCHING TOOLS WORKSPACE CENTER MOCKUP)
+       ========================================================================== */
+    .sb-brand-grad {
+      background: linear-gradient(90deg, #F97316 0%, #EA580C 32%, #0284C7 74%, #0EA5E9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .gm-sidebar {
+      background: linear-gradient(180deg, rgba(248, 252, 255, 0.90) 0%, rgba(235, 246, 254, 0.86) 100%) !important;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
+      box-shadow: 4px 0 28px -12px rgba(14, 116, 144, 0.14);
+    }
+    body.gemini-dark .gm-sidebar {
+      background: linear-gradient(180deg, rgba(15, 24, 36, 0.90) 0%, rgba(11, 20, 31, 0.92) 100%) !important;
+      border-right: 1px solid rgba(56, 189, 248, 0.14) !important;
+    }
+    .sb-nav-item {
+      border-radius: 16px !important;
+      border: 1px solid transparent;
+      transition: background 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .sb-nav-item:hover:not(.is-active) {
+      background: rgba(255, 255, 255, 0.65) !important;
+      border-color: rgba(255, 255, 255, 0.8);
+    }
+    body.gemini-dark .sb-nav-item:hover:not(.is-active) {
+      background: rgba(255, 255, 255, 0.06) !important;
+      border-color: rgba(56, 189, 248, 0.12);
+    }
+    .sb-nav-item.is-active {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(224, 242, 254, 0.84) 100%) !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+      box-shadow: 0 10px 24px -8px rgba(14, 165, 233, 0.30), 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+    }
+    body.gemini-dark .sb-nav-item.is-active {
+      background: linear-gradient(135deg, rgba(23, 42, 64, 0.92) 0%, rgba(14, 48, 74, 0.85) 100%) !important;
+      border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+      box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.55) !important;
+    }
+    .sb-nav-item.is-active::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 22%;
+      bottom: 22%;
+      width: 3.5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #F97316 0%, #FB923C 55%, #0EA5E9 100%) !important;
+    }
+    .sb-active-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #FDBA74 0%, #F97316 65%, #EA580C 100%);
+      box-shadow: 0 0 10px rgba(249, 115, 22, 0.65);
+      flex-shrink: 0;
+    }
+    .sb-3d-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      position: relative;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 7px 14px -4px var(--ico-glow, rgba(2, 132, 199, 0.42)), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.18s ease;
+    }
+    .sb-nav-item:hover .sb-3d-icon {
+      transform: translateY(-1px) scale(1.04);
+    }
+    .sb-ico-hub       { background: linear-gradient(145deg, #F8FAFC 0%, #E0F2FE 100%); color: #0284C7; --ico-glow: rgba(14, 165, 233, 0.28); border-color: rgba(255, 255, 255, 0.9); }
+    .sb-ico-checklist { background: linear-gradient(145deg, #34D399 0%, #059669 100%); --ico-glow: rgba(16, 185, 129, 0.48); }
+    .sb-ico-notes     { background: linear-gradient(145deg, #FB7185 0%, #E11D48 100%); --ico-glow: rgba(244, 63, 94, 0.46); }
+    .sb-ico-manager   { background: linear-gradient(145deg, #60A5FA 0%, #2563EB 100%); --ico-glow: rgba(37, 99, 235, 0.46); }
+    .sb-ico-qrhub     { background: linear-gradient(145deg, #2DD4BF 0%, #0D9488 100%); --ico-glow: rgba(20, 184, 166, 0.46); }
+    .sb-ico-iir       { background: linear-gradient(145deg, #38BDF8 0%, #0284C7 100%); --ico-glow: rgba(2, 132, 199, 0.48); }
+    .sb-ico-land      { background: linear-gradient(145deg, #FBBF24 0%, #EA580C 100%); --ico-glow: rgba(249, 115, 22, 0.48); }
+    .sb-ico-docs      { background: linear-gradient(145deg, #A78BFA 0%, #7C3AED 100%); --ico-glow: rgba(139, 92, 246, 0.48); }
+    .sb-ico-attracker { background: linear-gradient(145deg, #38BDF8 0%, #0369A1 100%); --ico-glow: rgba(14, 165, 233, 0.48); }
+    .sb-ico-analytics { background: linear-gradient(145deg, #818CF8 0%, #4338CA 100%); --ico-glow: rgba(79, 70, 229, 0.48); }
+
+    .sb-bottom-dock {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 20px;
+      box-shadow: 0 10px 26px -10px rgba(14, 116, 144, 0.16);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    body.gemini-dark .sb-bottom-dock {
+      background: rgba(19, 31, 44, 0.78);
+      border-color: rgba(56, 189, 248, 0.18);
+    }
+
+    /* Isometric Glowing Entrance Sign Overlay */
+    .vo-entrance-sign {
+      position: absolute;
+      left: 48.6%;
+      top: 76.2%;
+      transform: translate(-50%, -50%) rotate(15.2deg) skewX(-14deg);
+      z-index: 12;
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.15;
+      width: 17%;
+    }
+    .vo-entrance-title {
+      font-size: clamp(7.5px, 1.05vw, 12.5px);
+      font-weight: 800;
+      color: #073B59;
+      text-shadow: 0 1px 4px rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+    }
+    .vo-entrance-branch {
+      font-size: clamp(6.5px, 0.82vw, 10px);
+      font-weight: 700;
+      color: #0369A1;
+      text-shadow: 0 1px 3px rgba(255, 255, 255, 0.9);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
