@@ -980,6 +980,7 @@
        ========================================================================== */
     .vo-stage {
       position: relative;
+      container-type: inline-size;
       width: 100%;
       max-width: 1020px;
       aspect-ratio: 4 / 3;
@@ -1041,8 +1042,8 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: clamp(3px, 0.65vw, 7px) clamp(7px, 1.3vw, 15px);
-      border-radius: clamp(8px, 1.2vw, 14px);
+      padding: clamp(3px, 0.7cqi, 7px) clamp(6px, 1.3cqi, 14px);
+      border-radius: clamp(7px, 1.2cqi, 13px);
       color: #FFFFFF;
       border: 1.5px solid rgba(255, 255, 255, 0.85);
       box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
@@ -1052,31 +1053,48 @@
       line-height: 1.15;
     }
     .vo-sign-title {
-      font-size: clamp(9.5px, 1.35vw, 15px);
+      font-size: clamp(8.5px, 1.45cqi, 14.5px);
       font-weight: 800;
       letter-spacing: -0.01em;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
     }
     .vo-sign-sub {
-      font-size: clamp(7px, 0.82vw, 10px);
+      font-size: clamp(7px, 0.92cqi, 10px);
       font-weight: 600;
       opacity: 0.92;
       margin-top: 1px;
     }
     .vo-stem {
-      width: 2.5px;
-      height: clamp(8px, 1.5vw, 16px);
+      width: 2px;
+      height: clamp(5px, 1.4cqi, 15px);
       border-radius: 999px;
       background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(14, 165, 233, 0.45));
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
     }
     .vo-dot {
-      width: clamp(6px, 0.8vw, 9px);
-      height: clamp(6px, 0.8vw, 9px);
+      width: clamp(5px, 0.85cqi, 9px);
+      height: clamp(5px, 0.85cqi, 9px);
       border-radius: 999px;
       background: #FFFFFF;
       border: 2px solid #0EA5E9;
       box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.28);
+    }
+    /* Mobile & Compact Screen Tuning: hide subtitle so signs never collide! */
+    @media (max-width: 640px) {
+      .vo-sign {
+        padding: 3px 7px;
+        border-radius: 9px;
+        border-width: 1px;
+      }
+      .vo-sign-title {
+        font-size: clamp(8px, 2.55cqi, 11px);
+      }
+      .vo-sign-sub {
+        display: none;
+      }
+      .vo-stem {
+        height: 5px;
+      }
     }
     /* Building Sign Color Palettes */
     .vo-green  .vo-sign { background: linear-gradient(135deg, #10B981 0%, #059669 100%); }
